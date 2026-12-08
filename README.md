@@ -1,4 +1,4 @@
-# MOSAIC: The Garden of Forking Tissues
+# Visium Pipeline Sensitivity
 
 [![CI](https://github.com/ImSpxrsh/visium-pipeline-sensitivity/actions/workflows/ci.yml/badge.svg)](https://github.com/ImSpxrsh/visium-pipeline-sensitivity/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12-blue)

@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sensitivity of Expression-Derived Domains to Analysis Choices in Three Visium Sections · IEEE BigData 2026</title>
+<meta name="description" content="Interactive companion to the IEEE BigData 2026 paper by Roy et al.: 30 curated and 864 factorial spatial-transcriptomics pipelines on three public Visium sections.">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header class="bar">
+  <a class="bar-id" href="#top">Roy et al. · IEEE BigData 2026</a>
+  <nav>
+    <a href="#story">Overview</a>
+    <a href="#explore">3D section</a>
+    <a href="#space">Pipelines</a>
+    <a href="#brain">Mouse brain</a>
+    <a href="#tumor">Breast cancer</a>
+    <a href="#factorial">Factorial</a>
+    <a href="#exploratory">Exploratory</a>
+    <a href="#limits">Limitations</a>
+    <a href="#cite">Cite</a>
+  </nav>
+  <a class="bar-btn" href="https://github.com/ImSpxrsh/visium-pipeline-sensitivity" target="_blank" rel="noopener">Code</a>
+</header>
+<div id="progress"></div>
+
+<!-- ================= TITLE ================= -->
+<section id="top" class="title">
+  <canvas id="heroCanvas" aria-label="3D model of the mouse-brain Visium section; height and colour show per-spot agreement"></canvas>
+  <div class="title-inner">
+    <p class="venue"><span class="tick"></span>Accepted · IEEE International Conference on Big Data 2026</p>
+    <h1>Sensitivity of Expression-Derived Domains to Analysis Choices in Three Visium Sections</h1>
+    <p class="authors">
+      <span>Sparsh Roy<sup>1,2,*</sup></span>, <span>Kevin Zhou<sup>2</sup></span>, <span>Adharv Pemmasani<sup>2</sup></span>,
+      <span>Arhaan Shah<sup>3</sup></span>, <span>Samuel Girmachew<sup>2</sup></span>, <span>William Langille<sup>2</sup></span>,
+      <span>Aarush Verma<sup>4</sup></span>, <span>Ishant Ghimiray<sup>5</sup></span>, <span>Fayzan Khan<sup>6</sup></span>
+    </p>
+    <p class="affil"><sup>1</sup>Massachusetts Institute of Technology · <sup>2</sup>Hopewell Valley Central High School · <sup>3</sup>Paradise Valley High School ·
+      <sup>4</sup>Windermere High School · <sup>5</sup>Columbus State Community College · <sup>6</sup>Summit High School</p>
+    <p class="corr"><sup>*</sup>Corresponding author: <b>Sparsh Roy</b>, <a href="mailto:sparshr@mit.edu">sparshr@mit.edu</a></p>
+    <div class="links">
+      <a class="lnk solid" href="https://github.com/ImSpxrsh/visium-pipeline-sensitivity/blob/main/paper_ieee/main.pdf" target="_blank" rel="noopener">Paper (PDF)</a>
+      <a class="lnk" href="https://github.com/ImSpxrsh/visium-pipeline-sensitivity" target="_blank" rel="noopener">Code &amp; configs</a>
+      <a class="lnk" href="#explore">Open the 3D section</a>
+      <a class="lnk" href="#cite">BibTeX</a>
+    </div>
+  </div>
+  <p class="title-cap">Mouse-brain H&amp;E section, 2,688 Visium spots at their slide positions. Colour and height show per-spot agreement S³ across the 30 curated pipelines (low agreement is raised and red).</p>
+</section>
+
+<section class="numbers">
+  <div><b>3</b><span>public Visium sections<br>2 mouse brain, 1 breast cancer</span></div>
+  <div><b>30 + 864</b><span>curated pipelines, plus the full factorial on two sections</span></div>
+  <div><b>8–23</b><span>domains across curated pipelines, same H&amp;E section</span></div>
+  <div><b>0.68</b><span>mean pairwise ARI, curated (0.63 brain / 0.51 tumor in the factorial)</span></div>
+  <div><b>81% · 63%</b><span>variance share of clustering resolution in the factorial, brain · tumor</span></div>
+</section>
+
+<!-- ================= ABSTRACT ================= -->
+<section class="wrap abstract">
+  <h2 class="sec">Abstract</h2>
+  <p>Spatial transcriptomics analyses involve many reasonable choices, from normalization to clustering resolution, and a study usually
+    reports one. We ran a curated set of 30 pipelines on three public Visium sections (two mouse-brain, one breast-cancer) and all 864
+    combinations of our listed options on two of them, and measured how much the results agree. On the mouse-brain H&amp;E section, the
+    number of expression-derived domains ranged from 8 to 23 across curated pipelines (mean pairwise ARI 0.68); in the factorial, mean
+    pairwise ARI was 0.63 in brain and 0.51 in tumor. In a main-effects ANOVA on the factorial, clustering resolution had the largest share
+    of variance in domain count (81% in brain, 63% in tumor), followed by the neighbor-graph size. These are descriptive results for three
+    sections; our per-spot agreement score depends on a reference pipeline, our tests ignore spatial dependence, and we report the
+    consensus estimator and single-pipeline predictor as exploratory. Code and configuration are public.</p>
+  <p class="kw">Index terms: spatial transcriptomics · multiverse analysis · reproducibility · ensemble clustering</p>
+</section>
+
+<!-- ================= STORY (scrollytelling) ================= -->
+<section id="story" class="scrolly">
+  <div class="steps">
+    <div class="step" data-step="0">
+      <p class="stepno">01</p>
+      <h3>One tissue section</h3>
+      <p>The 10x Visium mouse-brain coronal H&amp;E section distributed with Squidpy: 2,688 spots and 18,078 genes. Each point here is a real
+        spot at its position on the slide. Nothing has been clustered yet.</p>
+    </div>
+    <div class="step" data-step="1">
+      <p class="stepno">02</p>
+      <h3>One pipeline</h3>
+      <p>The canonical pipeline (#1): total-count normalization then log(1+x), 3,000 Seurat HVGs, 30 PCs, a k = 15 neighbor graph in PCA space,
+        Leiden at resolution 0.5. It finds 10 <em>expression-derived domains</em>. The graph is built in expression space, so clustering never sees spot locations.</p>
+    </div>
+    <div class="step" data-step="2">
+      <p class="stepno">03</p>
+      <h3>Turn one knob</h3>
+      <p>Only the resolution changes here: 0.3, 0.5, 0.8, 1.2 (pipelines #10, #1, #11, #12). The domain count moves from 8 to 20.
+        Across the curated set, resolution has the largest share of variance in domain count (80%, 95% interval 57–91%), then k (10%).</p>
+      <p class="live" id="storyLive"></p>
+    </div>
+    <div class="step" data-step="3">
+      <p class="stepno">04</p>
+      <h3>All 30 curated pipelines</h3>
+      <p>Each layer is one pipeline, ordered by domain count. Labels are matched to pipeline #1 with the Hungarian algorithm, so colours line up
+        between layers. Red marks spots whose matched label differs from their most common label. Mean pairwise ARI is 0.68 (0.46–0.90):
+        the pipelines produce different partitions, not relabeled copies of one partition.</p>
+    </div>
+    <div class="step" data-step="4">
+      <p class="stepno">05</p>
+      <h3>Agreement score S³</h3>
+      <p>Per-spot S³ is the fraction of pipelines that give a spot its most common matched label. 62% of spots have S³ ≥ 0.8 and 14% have
+        S³ &lt; 0.5; here height shows 1 − S³. The score depends on the reference pipeline: maps from different references correlate at only
+        0.71 on average, so per-spot values are reported mainly as section-wide and regional summaries.</p>
+    </div>
+    <div class="step" data-step="5">
+      <p class="stepno">06</p>
+      <h3>Near transitions</h3>
+      <p>A spot is a boundary spot if any of its 6 nearest spatial neighbours has a different modal label (highlighted). Mean S³ is 0.71 at
+        boundary spots and 0.83 in the interior. Because the boundaries come from the same pipelines, the comparison is partly circular: it
+        shows lower agreement near transitions in the ensemble's own labels, not that biological boundaries are less stable.</p>
+    </div>
+  </div>
+  <div class="sticky">
+    <div class="stage" id="storyStage">
+      <canvas id="storyCanvas"></canvas>
+      <div class="stage-note" id="storyNote"></div>
+      <div class="legend" id="storyLegend"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= EXPLORER ================= -->
+<section id="explore" class="wrap">
+  <h2 class="sec">Explore the section in 3D</h2>
+  <p class="lead">Every curated pipeline on the mouse-brain H&amp;E section, with the paper's pipeline numbers. Drag to orbit, scroll to zoom,
+    right-drag or shift-drag to pan. Click a spot to see the label each pipeline gave it.</p>
+
+  <div class="explorer">
+    <aside class="panel ctl-panel">
+      <div class="ctl"><span class="lab">View</span>
+        <div class="seg" id="viewSeg"><button data-v="stack" class="on">Stack of 30</button><button data-v="terrain">S³ relief</button><button data-v="flat">Slide</button></div>
+      </div>
+      <div class="ctl"><span class="lab">Colour</span>
+        <div class="seg" id="colorSeg"><button data-c="domain" class="on">Domain</button><button data-c="s3">S³</button><button data-c="diff">≠ modal</button><button data-c="boundary">Boundary</button></div>
+      </div>
+      <div class="ctl">
+        <span class="lab">Pipeline in focus</span>
+        <div class="row">
+          <button class="ib" id="prevSpec" aria-label="Previous">←</button>
+          <input type="range" id="specSlider" min="0" max="29" value="0" aria-label="Pipeline in focus">
+          <button class="ib" id="nextSpec" aria-label="Next">→</button>
+          <button class="ib" id="playBtn" aria-label="Play">▶</button>
+        </div>
+        <select id="specSelect" aria-label="Choose pipeline"></select>
+      </div>
+      <div class="ctl" id="spaceCtl"><span class="lab">Layer spacing <b id="spacingVal"></b></span>
+        <input type="range" id="spacing" min="0" max="0.16" step="0.005" value="0.1"></div>
+      <div class="ctl"><span class="lab">Low-agreement cut-off: S³ &lt; <b id="thrVal"></b></span>
+        <input type="range" id="thr" min="0.1" max="1" step="0.01" value="0.5">
+        <label class="tog"><input type="checkbox" id="fragOnly"><i></i>Show only spots below the cut-off</label>
+        <p class="note" id="thrInfo"></p>
+      </div>
+      <div class="ctl">
+        <label class="tog"><input type="checkbox" id="autoRot" checked><i></i>Rotate</label>
+        <div class="row" style="margin-top:10px">
+          <button class="tb" id="snapIso">3/4</button><button class="tb" id="snapTop">Top</button><button class="tb" id="snapSide">Side</button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="stage big" id="stage">
+      <canvas id="tissue"></canvas>
+      <div class="stage-note" id="stageTitle"></div>
+      <div class="tip" id="tip"></div>
+      <div class="legend" id="legend"></div>
+    </div>
+
+    <aside class="side">
+      <div class="panel" id="specCard"></div>
+      <div class="panel" id="spotCard"><p class="lab">Spot</p><p class="note">Click a spot in the 3D view.</p></div>
+      <div class="panel"><p class="lab">Per-spot S³, all spots</p><svg id="s3hist" viewBox="0 0 260 124"></svg></div>
+    </aside>
+  </div>
+</section>
+
+<!-- ================= PIPELINE SPACE ================= -->
+<section id="space" class="wrap">
+  <h2 class="sec">The pipeline space</h2>
+  <div class="cols">
+    <div>
+      <p>Each analysis stage is an axis; the full Cartesian product has 864 combinations. Most results use 30 curated pipelines built around
+        one canonical pipeline: 12 change one setting from it, 10 change two, and 7 change three or more. The SVG test is fixed at Moran's I.
+        Because the curated set is not a factorial design and its axes are correlated, it describes sensitivity around one pipeline rather
+        than across the whole space.</p>
+      <table class="t small-t">
+        <thead><tr><th>Stage</th><th>Options</th></tr></thead>
+        <tbody>
+          <tr><td>Normalization</td><td>total-count to 10⁴, then log(1+x), √x, or no transform</td></tr>
+          <tr><td>Feature selection</td><td>Seurat or Cell Ranger HVG flavor; {2000, 3000, 5000} genes</td></tr>
+          <tr><td>Dimensionality</td><td>PCA, {30, 50} components</td></tr>
+          <tr><td>Neighbor graph</td><td>k-NN in PCA space, k ∈ {6, 10, 15}</td></tr>
+          <tr><td>Clustering</td><td>Leiden / Louvain; resolution ∈ {0.3, 0.5, 0.8, 1.2}</td></tr>
+          <tr><td>SVG test</td><td>Moran's I, BH-FDR &lt; 0.05 (fixed)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <p class="note">The 30 curated pipelines (Table I in the paper). Highlighted cells differ from pipeline #1. Click a column header to sort,
+        click a row to load that pipeline in the 3D view. "Agree" is the share of spots whose matched label equals their modal label.</p>
+      <div class="tscroll"><table class="t" id="specTable"></table></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= BRAIN ================= -->
+<section id="brain" class="wrap">
+  <h2 class="sec">Results: mouse brain</h2>
+  <p class="lead">H&amp;E section, curated pipelines, unless noted.</p>
+
+  <figure class="panel fig">
+    <div class="fig-head">
+      <p class="lab">Specification curve</p>
+      <div class="seg sm" id="curveMetric">
+        <button data-m="n_domains" class="on">Domains</button><button data-m="agree">Agree</button><button data-m="accuracy">Classifier accuracy</button><button data-m="brier">Brier score</button>
+      </div>
+    </div>
+    <div class="rel"><svg id="curveSvg"></svg><div class="tip" id="curveTip"></div></div>
+    <figcaption>Pipelines sorted by the selected outcome; the grid below shows each pipeline's settings. Resolution (dot colour) lines up with the
+      domain count; the other axes scatter. Click a column to load it in 3D.</figcaption>
+  </figure>
+
+  <div class="cols">
+    <figure class="panel fig">
+      <p class="lab">Pairwise ARI between pipelines</p>
+      <div class="rel"><canvas id="heat" width="600" height="600"></canvas><div class="tip" id="heatTip"></div></div>
+      <figcaption>Ordered by domain count. Mean 0.68, range 0.46–0.90. ARI needs no label matching.</figcaption>
+    </figure>
+    <figure class="panel fig">
+      <div class="fig-head"><p class="lab">Share of variance in domain count</p>
+        <div class="seg sm" id="varSeg"><button data-d="cb" class="on">Curated · brain</button><button data-d="ct">Curated · tumor</button><button data-d="fb">Factorial · brain</button><button data-d="ft">Factorial · tumor</button></div></div>
+      <svg id="varSvg" viewBox="0 0 520 250"></svg>
+      <figcaption>Type-II ANOVA shares, main effects only, all axes categorical; whiskers show 95% bootstrap intervals over pipelines. In the curated
+        set the axes are correlated, so shares are approximate. Axes not shown are not broken out in the paper.</figcaption>
+    </figure>
+  </div>
+
+  <div class="cols">
+    <figure class="panel fig">
+      <p class="lab">Mean S³ by anatomical region</p>
+      <svg id="regionSvg" viewBox="0 0 520 410"></svg>
+      <figcaption>15-region Squidpy annotation. Filled: higher mean S³ than under label shuffling (p &lt; 0.05, uncorrected; 6 of 15).
+        Lines: 95% bootstrap intervals over pipelines. Individual pipelines agree with this reference at mean ARI 0.66 (best 0.77).
+        S³ is nearly uncorrelated with sequencing depth (r = −0.13).</figcaption>
+    </figure>
+    <figure class="panel fig">
+      <p class="lab">Spatially variable genes</p>
+      <div class="search"><input id="geneQ" type="search" placeholder="Look up a gene (e.g. Hpca, Ttr, Mbp)" autocomplete="off" aria-label="Gene"></div>
+      <div id="geneResults" class="gres-list"></div>
+      <svg id="geneHist" viewBox="0 0 520 220"></svg>
+      <figcaption>Per-gene S³ is a selection frequency: the share of pipelines calling the gene a significant SVG. A gene that is never called
+        scores near 0, like one that switches. 71% of genes have S³ &lt; 0.5, mostly genes never called; 25% are called in more than 80% of
+        pipelines. Call consistency, max(p, 1−p), separates the two: 89% of genes are called consistently one way or the other.</figcaption>
+    </figure>
+  </div>
+
+  <figure class="panel fig">
+    <div class="cols tight">
+      <div class="rel"><svg id="dsSvg" viewBox="0 0 520 360"></svg><div class="tip" id="dsTip"></div></div>
+      <div>
+        <p class="lab">A downstream task</p>
+        <p>For each pipeline, a logistic regression (scikit-learn defaults) predicts the reference anatomical region from that pipeline's
+          standardized PCA embedding, with stratified 5-fold cross-validation over random spots. Accuracy varies by 4.9 percentage points
+          across pipelines (0.89–0.94); the multiclass Brier score varies more (0.089–0.159).</p>
+        <p class="note">Folds are not spatially separated and standardization was fit before splitting, so absolute accuracies are likely
+          optimistic. The spread across pipelines, not the level, is the result. Dot colour is resolution, size is domain count.</p>
+      </div>
+    </div>
+  </figure>
+  <p class="note">The fluorescence-stained mouse-brain section (2,800 spots) shows a similar S³ distribution and similar pairwise ARI.</p>
+</section>
+
+<!-- ================= TUMOR ================= -->
+<section id="tumor" class="wrap">
+  <h2 class="sec">Results: breast-cancer section</h2>
+  <div class="cols">
+    <div>
+      <p>Section <code>V1_Breast_Cancer_Block_A_Section_1</code> (invasive ductal carcinoma, one patient, 3,798 spots), with per-spot pathology
+        annotations from the SEDR study, made independently of every pipeline evaluated.</p>
+      <p>Mean S³ is 0.73 at boundary spots and 0.87 in the interior (same construction caveats as in brain). Unlike in brain, S³ correlates with
+        sequencing depth (r = 0.45 vs −0.13) and boundary spots have lower depth; the gap remains under a depth-stratified permutation test.</p>
+      <p>By SEDR region, mean S³ is 0.71 in "Surrounding tumor", 0.87 in the invasive region and 0.74 in healthy tissue. The surrounding-tumor
+        vs invasive gap is 0.16 (95% spot-bootstrap interval 0.148–0.173). These intervals ignore spatial dependence and are likely too narrow.</p>
+      <p class="note">One section from one patient; "Surrounding tumor" is a dataset label, not a verified surgical margin, so the paper makes no
+        general claim about tumor margins. Resolution again has the largest variance share (73%), followed by k (10%) and normalization (6%).
+        The authors had expected the dominant axis to differ from brain; in this section it did not.</p>
+    </div>
+    <figure class="panel fig">
+      <p class="lab">Mean S³ by SEDR pathology region</p>
+      <svg id="pathSvg" viewBox="0 0 520 230"></svg>
+      <img src="assets/16_pathology_stakes.jpg" alt="Per-spot S³ by SEDR pathology region (paper figure)" loading="lazy" data-zoom class="figimg">
+      <figcaption>Paper figure: per-spot S³ by SEDR pathology region (curated pipelines). Click to enlarge.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ================= FACTORIAL ================= -->
+<section id="factorial" class="wrap">
+  <h2 class="sec">Full factorial: all 864 combinations</h2>
+  <div class="cols">
+    <div>
+      <p>All 864 combinations of the listed options were run on the H&amp;E mouse-brain and breast-cancer sections. The design is balanced, so
+        the axes are uncorrelated and the Type-II shares approximately partition the variance of the main-effects model. Compared with the
+        curated set, pipelines agree less and more spots fall below S³ = 0.5.</p>
+      <p>Resolution has the largest share (81% in brain, 63% in tumor), followed by k. In tumor, HVG method (6%) outweighs normalization (1%),
+        and the residual is 20% versus 6% in brain, which suggests larger interactions between choices in that section. Interaction terms were not fitted.</p>
+      <p class="note">"Full" means only that the listed options are exhausted: no spatially aware clustering, a fixed SVG test, one random seed per
+        pipeline. The sweeps ran on the MIT ORCD Engaging cluster, about two minutes per pipeline.</p>
+    </div>
+    <div class="panel">
+      <table class="t cmp">
+        <thead><tr><th></th><th>Curated<br><small>brain</small></th><th>Factorial<br><small>brain</small></th><th>Factorial<br><small>tumor</small></th></tr></thead>
+        <tbody>
+          <tr><td>Pipelines</td><td>30</td><td>864</td><td>864</td></tr>
+          <tr><td>Mean pairwise ARI</td><td>0.68</td><td>0.63</td><td>0.51</td></tr>
+          <tr><td>Spots with S³ &lt; 0.5</td><td>14%</td><td>19%</td><td>17%</td></tr>
+          <tr><td>Boundary − interior S³ gap</td><td>0.11</td><td>0.11</td><td>0.22</td></tr>
+          <tr><td>Resolution share</td><td>80%</td><td>81%</td><td>63%</td></tr>
+          <tr><td>k share</td><td>10%</td><td>10%</td><td>8%</td></tr>
+          <tr><td>Residual</td><td>7%</td><td>6%</td><td>20%</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ================= EXPLORATORY ================= -->
+<section id="exploratory" class="wrap">
+  <h2 class="sec">Exploratory analyses</h2>
+  <p class="lead">Both rely on per-spot S³, with its reference dependence, and were developed and evaluated on the same section.</p>
+  <div class="cols">
+    <figure class="panel fig">
+      <p class="lab">Consensus across pipelines</p>
+      <svg id="consSvg" viewBox="0 0 520 320"></svg>
+      <figcaption>A co-association matrix (the share of pipelines putting each pair of spots in the same matched cluster), clustered hierarchically;
+        18 settings, ARI against the reference anatomy. Band: single pipelines (0.55–0.77, median 0.67). 94% of settings beat the median
+        single pipeline. Choosing by silhouette, without the reference, picks average linkage, k = 15 (ARI 0.780; silhouette vs ARI ρ = 0.72).</figcaption>
+    </figure>
+    <figure class="panel fig">
+      <p class="lab">Predicting low-agreement spots from one pipeline</p>
+      <svg id="fragSvg" viewBox="0 0 520 200"></svg>
+      <figcaption>Logistic regression on four features of the canonical pipeline (local transcriptomic heterogeneity, neighbour label disagreement,
+        total counts, genes detected) predicting S³ &lt; 0.5 (383 spots). ROC AUC with 95% intervals under random 5-fold CV, 10 held-out spatial
+        blocks, and spatial blocks with a 3-spacing buffer. All folds come from one section, so this does not show transfer to new sections.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ================= NOTES & LIMITATIONS ================= -->
+<section id="limits" class="wrap">
+  <div class="cols">
+    <div>
+      <h2 class="sec">Practical notes</h2>
+      <p>In each of the three sections, resolution changed the number of domains more than any other listed setting, followed by k, in the curated
+        set and (for two sections) the factorial. Studies using similar pipelines should at least report both values, and ideally show results at
+        more than one resolution. SVG calls near the significance threshold changed most across pipelines, so a per-gene selection frequency is a
+        useful addition to an SVG list. Whether these patterns hold in other tissues and platforms is untested.</p>
+    </div>
+    <div>
+      <h2 class="sec">Limitations</h2>
+      <ul class="lim">
+        <li>Three sections: two mouse-brain sections of unknown biological independence and one breast-cancer section from one patient.</li>
+        <li>Per-spot S³ depends on the reference pipeline and handles split and merged clusters poorly.</li>
+        <li>Permutation tests and bootstraps ignore spatial dependence; no multiple-comparison correction.</li>
+        <li>Variance shares come from main-effects models without interactions.</li>
+        <li>The boundary proxy is derived from the pipelines themselves and its width was not varied.</li>
+        <li>Fixed SVG test, no spatially aware clustering, one seed per pipeline.</li>
+        <li>Consensus and predictor were evaluated on the section they were developed on.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FIGURES ================= -->
+<section id="figures" class="wrap">
+  <h2 class="sec">Figures</h2>
+  <div class="gallery">
+    <figure><img src="assets/fig1_spec_montage.jpg" loading="lazy" data-zoom alt="Specification montage"><figcaption>Five curated pipelines (A–E) give 8–18 domains; (F) per-spot S³.</figcaption></figure>
+    <figure><img src="assets/12_downstream_ml.jpg" loading="lazy" data-zoom alt="Downstream classifier"><figcaption>Region classifier accuracy and calibration error per pipeline.</figcaption></figure>
+    <figure><img src="assets/15_consensus_recovery.jpg" loading="lazy" data-zoom alt="Consensus recovery"><figcaption>Consensus settings vs single pipelines, ARI with reference anatomy.</figcaption></figure>
+    <figure><img src="assets/17_fragility_prediction.jpg" loading="lazy" data-zoom alt="Low-agreement prediction"><figcaption>Predicted probability of S³ &lt; 0.5 vs observed S³.</figcaption></figure>
+    <figure><img src="assets/01_raw_histology.jpg" loading="lazy" data-zoom alt="H&amp;E histology"><figcaption>H&amp;E image of the mouse-brain section.</figcaption></figure>
+    <figure><img src="assets/ed8_cross_dataset.jpg" loading="lazy" data-zoom alt="Fluorescence section"><figcaption>Fluorescence section, for comparison.</figcaption></figure>
+  </div>
+</section>
+
+<!-- ================= CITE ================= -->
+<section id="cite" class="wrap">
+  <div class="cols">
+    <div>
+      <h2 class="sec">Cite <button class="copy" data-copy="bib">copy</button></h2>
+<pre><code id="bib">@inproceedings{roy2026sensitivity,
+  title     = {Sensitivity of Expression-Derived Domains to
+               Analysis Choices in Three Visium Sections},
+  author    = {Roy, Sparsh and Zhou, Kevin and Pemmasani, Adharv
+               and Shah, Arhaan and Girmachew, Samuel
+               and Langille, William and Verma, Aarush
+               and Ghimiray, Ishant and Khan, Fayzan},
+  booktitle = {Proceedings of the IEEE International
+               Conference on Big Data (BigData)},
+  year      = {2026}
+}</code></pre>
+    </div>
+    <div>
+      <h2 class="sec">Reproduce <button class="copy" data-copy="repro">copy</button></h2>
+<pre><code id="repro">git clone https://github.com/ImSpxrsh/visium-pipeline-sensitivity
+cd visium-pipeline-sensitivity
+make install    # venv + pinned dependencies
+make repro      # data, sweep, figures
+make paper      # build the IEEE PDF</code></pre>
+      <p class="note">Code, configuration, pinned package versions (<code>constraints.txt</code>), aggregate tables and figure scripts are in the
+        repository. All random steps use seed 42. The authors acknowledge the MIT Office of Research Computing and Data for computing resources.</p>
+    </div>
+  </div>
+</section>
+
+<footer class="wrap foot">
+  <p>Interactive companion to Roy et al., accepted at IEEE BigData 2026. Every map and number here is read from the paper and from the result
+    files in the <a href="https://github.com/ImSpxrsh/visium-pipeline-sensitivity" target="_blank" rel="noopener">repository</a>.
+    Correspondence: Sparsh Roy, <a href="mailto:sparshr@mit.edu">sparshr@mit.edu</a>.</p>
+</footer>
+
+<div class="lightbox" id="lightbox" hidden><img alt=""><button aria-label="Close">×</button></div>
+
+<script src="assets/data.js"></script>
+<script src="assets/gl.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

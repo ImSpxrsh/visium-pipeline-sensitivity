@@ -1,185 +1,254 @@
-# Visium Pipeline Sensitivity
+<p align="center">
+  <a href="https://bigdataieee.org/BigData2026/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://bigdataieee.org/BigData2026/ieee-bigdata-logo.png">
+      <img src="https://bigdataieee.org/BigData2026/logo2.png" alt="IEEE BigData 2026, December 14 to 17, Phoenix, Arizona" height="110">
+    </picture>
+  </a>
+</p>
 
-[![CI](https://github.com/ImSpxrsh/visium-pipeline-sensitivity/actions/workflows/ci.yml/badge.svg)](https://github.com/ImSpxrsh/visium-pipeline-sensitivity/actions/workflows/ci.yml)
-![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12-blue)
-![License](https://img.shields.io/badge/license-MIT-green)
+<h1 align="center">Sensitivity of Expression-Derived Domains to Analysis Choices in Three Visium Sections</h1>
 
-**Multiverse Of Spatial Analysis: Instability & Concordance**
+<p align="center">
+  Sparsh Roy<sup>1,2</sup>, Kevin Zhou<sup>2</sup>, Adharv Pemmasani<sup>2</sup>, Arhaan Shah<sup>3</sup>, Samuel Girmachew<sup>2</sup>,<br>
+  William Langille<sup>2</sup>, Aarush Verma<sup>4</sup>, Ishant Ghimiray<sup>5</sup>, Fayzan Khan<sup>6</sup>
+</p>
 
-A specification-curve analysis framework for spatial transcriptomics. MOSAIC sweeps
-across a curated set of defensible analytical pipelines and quantifies how much
-biological conclusions — spatial domains, spatially variable genes (SVGs), and
-cell–cell communication — depend on those analytical choices. The headline output is
-the **Spatial Stability Score (S³)**, which separates robust findings from contingent
-ones.
+<p align="center">
+  <sub><sup>1</sup>Massachusetts Institute of Technology, <sup>2</sup>Hopewell Valley Central High School, <sup>3</sup>Paradise Valley High School,<br>
+  <sup>4</sup>Windermere High School, <sup>5</sup>Columbus State Community College, <sup>6</sup>Summit High School</sub>
+</p>
 
-Validated against independent pathology-region annotations (SEDR study) on a human
-breast-cancer section, fragility peaks precisely at the annotated tumor margin. The
-IEEE-format paper (`paper_ieee/`) targets the IEEE BigData
-2026 workshop *Pixels to Biomarkers: Big Data for Computational Pathology and
-Multi-Omics*.
+<p align="center">
+  <a href="https://sites.mit.edu/visiumsensitivity/">Website</a>,
+  <a href="https://imspxrsh.github.io/visium-pipeline-sensitivity/">Interactive companion</a>,
+  <a href="https://arxiv.org/abs/2612.13346">arXiv:2612.13346</a>,
+  <a href="paper_ieee/main.pdf">PDF</a><br>
+  Accepted at the Workshop on AI in Big Data Analytics for Healthcare, <a href="https://bigdataieee.org/BigData2026/">IEEE BigData 2026</a>
+</p>
 
-## Quick Start
+<p align="center">
+  <a href="https://github.com/ImSpxrsh/visium-pipeline-sensitivity/actions/workflows/ci.yml"><img src="https://github.com/ImSpxrsh/visium-pipeline-sensitivity/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license"></a>
+</p>
 
-```bash
-# 1. Create an environment and install dependencies
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
+A spatial transcriptomics analysis involves many reasonable choices, from normalization to clustering resolution,
+and a study usually reports the output of one pipeline. This repository contains the code and aggregate results of
+a study that holds the tissue fixed and varies the pipeline. We ran 30 curated pipelines on three public 10x Visium
+sections (two mouse brain, one human breast cancer) and all 864 combinations of the listed options on two of them.
 
-# 2. Smoke-test the data loader (auto-downloads the Visium demo, ~300 MB)
-python -m mosaic.data_loader
+On the mouse-brain H&E section, the curated pipelines return between 8 and 23 domains, with a mean pairwise
+adjusted Rand index (ARI) of 0.68.
 
-# 3. Run a single pipeline spec
-python -m mosaic.pipeline
+<p align="center">
+  <img src="results/figures/fig1_spec_montage.png" alt="The same mouse-brain section under five pipelines, which return 10, 12, 14, 8 and 18 domains, and a map of per-spot agreement" width="820"><br>
+  <sub>One mouse-brain section under five curated pipelines (A to E). Panel F shows per-spot agreement across all 30.</sub>
+</p>
 
-# 4. Verify determinism (same seed -> identical clusters)
-python scripts/test_reproducibility.py
+Clustering resolution accounts for most of the variance in domain count: 81% in brain and 63% in tumor across the
+864-pipeline factorial. The size of the neighbor graph comes next, at 10% and 8%.
 
-# 5. Run the full multiverse sweep (minutes to a few hours depending on spec count)
-python scripts/main.py
-
-# 6. Generate publication figures from the sweep outputs
-python scripts/generate_figures.py
-```
-
-Run tests with `pytest`. Tests that touch the network (data loading) are marked
-`@pytest.mark.network` and can be skipped with `pytest -m "not network"`.
-
-## Project Structure
-
-```
-mosaic/         Core library
-  data_loader.py    Load + validate the Visium dataset
-  pipeline.py       Parametric analysis pipeline (one spec -> results)
-  stability.py      S³ + ARI (Hungarian label alignment) across the multiverse
-  statistics.py     Permutation test, variance decomposition, bootstrap, confound,
-                    convergence (+ their figures)
-  downstream.py     Downstream-ML impact: region classification across pipelines
-  tissue_imaging.py Real H&E histology, boundary insets, marker-gene maps
-  visualization.py  Montage, spec-curve matrix, stability maps, extended data
-  utils.py          Config/logging/IO helpers
-scripts/        Executable entry points
-  main.py                 Orchestrate the sweep (--dataset for other tissues)
-  aggregate.py            Recompute aggregates from saved runs
-  report_numbers.py       Populate paper macros from results
-  generate_figures.py     Core figures
-  generate_tissue.py      Histology figures
-  generate_cross_dataset.py  Cross-dataset generalization (ED8)
-  test_reproducibility.py Determinism check
-configs/        multiverse_spec.yaml — 30-spec specification space
-data/           datasets_manifest.md + caches
-paper_ieee/     IEEE-format manuscript (main.tex, sections.tex, numbers.tex) -> make paper
-results/        runs / aggregate / figures / logs  (large runs gitignored)
-tests/          Unit tests (27 offline)
-```
-
-## The Spatial Stability Score (S³)
-
-- **Per-spot S³** — fraction of specs that assign a spot to its consensus domain.
-  Because cluster *labels* are arbitrary across specs, labels are aligned to a
-  reference spec by best-overlap matching (Hungarian assignment) before comparison.
-- **Per-feature S³** — fraction of specs in which a gene is called a significant SVG
-  (FDR < 0.05).
-- **Headline instability** — spread (mean, std, range) of a summary metric such as the
-  number of clusters across the multiverse.
-
-See `mosaic/stability.py` for exact definitions and the label-alignment caveat.
+<p align="center">
+  <img src="results/figures/08_variance_decomposition.png" alt="Share of variance in domain count by analysis choice, with resolution at 80 percent and neighbor count at 10 percent" width="640"><br>
+  <sub>Variance shares for the 30 curated pipelines on the mouse-brain H&E section, with 95% bootstrap intervals.</sub>
+</p>
 
 ## Results
 
-Sweeping 30 defensible pipelines over the 10x Visium mouse-brain coronal section
-(2,688 spots, 18,078 genes):
+| | Brain, H&E | Brain, fluorescence | Breast cancer | Brain, H&E | Breast cancer |
+|---|---|---|---|---|---|
+| Pipelines | 30 | 30 | 30 | 864 | 864 |
+| Spots | 2,688 | 2,800 | 3,798 | 2,688 | 3,798 |
+| Domains, range | 8 to 23 | 8 to 17 | 6 to 22 | 7 to 30 | 3 to 32 |
+| Domains, mean ± SD | 13.8 ± 4.0 | 11.7 ± 2.7 | 10.8 ± 3.4 | 15.3 ± 4.9 | 12.9 ± 5.5 |
+| Mean pairwise ARI | 0.68 | 0.68 | 0.61 | 0.63 | 0.51 |
+| Mean per-spot S³ | 0.78 | 0.80 | 0.81 | 0.73 | 0.73 |
+| Spots with S³ below 0.5 | 14% | 10% | 6% | 19% | 17% |
+| Variance share of resolution | 80% | not computed | 73% | 81% | 63% |
 
-| Metric | Value |
-| --- | --- |
-| Recovered spatial domains | 8–23 (mean 13.7 ± 4.0) |
-| Mean pairwise Adjusted Rand Index between pipelines | 0.68 (0.46–0.90) |
-| Spots with robust domain (S³ ≥ 0.8) | 62% |
-| Spots fragile (S³ < 0.5) | 11% |
-| Genes robustly spatially variable (S³ > 0.8) | 25% |
-| Agreement with reference anatomy (ARI) | 0.66 (up to 0.77) |
+- **Reference anatomy.** Single curated pipelines agree with the 15-region annotation of the H&E section at a mean
+  ARI of 0.66 (best 0.77).
+- **Sequencing depth.** S³ is weakly correlated with depth in brain (r = −0.13) and more strongly in the
+  breast-cancer section (r = 0.45).
+- **Pathology regions.** In the breast-cancer section, mean S³ is 0.87 in the invasive region, 0.85 in tumor in situ,
+  0.74 in healthy tissue and 0.71 in the region labeled "Surrounding tumor".
+- **Downstream classifier.** The accuracy of an anatomical-region classifier ranges from 0.89 to 0.94 depending on the
+  pipeline that produced its input, and its Brier score from 0.089 to 0.159.
+- **Exploratory.** A consensus over pipelines, selected without the reference, reaches an ARI of 0.78. A predictor of
+  low-agreement spots from a single pipeline reaches a ROC AUC of 0.75 with random splits and 0.68 with buffered
+  spatial blocks.
 
-**Stability tracks biology, not analysis.** Validated against the dataset's reference
-anatomical annotation, robust regions coincide with well-defined structures (thalamus,
-hippocampus, cortical layers) while fragile regions fall at boundaries and the lateral
-ventricle. Additional analyses:
+## The agreement score
 
-- **Variance decomposition:** clustering **resolution explains 80%** of the domain-count
-  variance — standardize it first.
-- **Confound check:** per-spot S³ vs sequencing depth Pearson **r = −0.09** — not a
-  low-quality-spot artifact.
-- **Permutation test:** 6/15 anatomical regions stable beyond chance (p < 0.05).
-- **Downstream ML:** region-classification accuracy swings **5 percentage points**
-  (0.89→0.94) from pipeline choice alone.
-- **Generalization:** an independent second mouse-brain section (fluorescence Visium)
-  reproduces the pattern (mean S³ 0.81, pairwise ARI 0.67).
+S³ is reported at three levels, all defined in [`mosaic/stability.py`](mosaic/stability.py).
 
-### Year 2 — where the stakes are highest (human tumor tissue)
+| Level | Definition |
+|---|---|
+| Spot | Fraction of pipelines that give the spot its most common label, after matching labels to the canonical pipeline with the Hungarian algorithm |
+| Gene | Fraction of pipelines that call the gene spatially variable (Moran's I, FDR < 0.05) |
+| Summary statistic | Mean, standard deviation and range across pipelines, for example of the number of domains |
 
-Extending the framework to a human breast-cancer section (invasive ductal carcinoma,
-3,798 spots) and testing three hypotheses:
+Pairwise ARI is reported alongside S³ because it needs no label matching.
 
-- **H1 — fragility tracks stakes (supported).** Analytical fragility concentrates at
-  domain boundaries: mean S³ **0.73 at boundaries vs 0.87 in interiors** (gap 0.15,
-  permutation *p* < 0.001), *larger* than the mouse-brain gap (0.13). Tumor tissue adds a
-  real sequencing-depth confound (S³–depth *r* = 0.45 vs −0.09 in brain), but the gap
-  **survives a depth-stratified permutation null** (*p* < 0.001) — it is not just an
-  artifact of low-coverage spots.
-- **H2 — dominant axis shifts (honest null).** The variance-dominating choice stays
-  **clustering resolution** (72% on tumor vs ~80% on brain) — it did *not* move to SVG
-  method or normalization. Reported as a null, not spun.
-- **Downstream calibration.** Across pipelines a region classifier's **Brier score nearly
-  doubles** (0.089→0.159) while accuracy moves 5 pp — pipeline choice degrades a model's
-  *calibration* more than its accuracy.
-- **Second SVG method** (Geary's C) and a **fragility-aware reporting demo** (a headline
-  gene whose SVG significance flips across defensible pipelines) are included.
+## Pipeline space
 
-See [`ISEF_MOSAIC_YEAR2_PLAN.md`](ISEF_MOSAIC_YEAR2_PLAN.md), [`PROGRESS.md`](PROGRESS.md),
-and [`NOTES.md`](NOTES.md) for hypotheses, status, and the honest run log.
+| Stage | Options |
+|---|---|
+| Normalization | Total count to 10⁴, then log(1+x), √x or no transform |
+| Feature selection | Seurat or Cell Ranger flavor; 2,000, 3,000 or 5,000 genes |
+| Dimensionality reduction | PCA with 30 or 50 components |
+| Neighbor graph | k-nearest neighbors in PCA space, k of 6, 10 or 15 |
+| Clustering | Leiden or Louvain; resolution 0.3, 0.5, 0.8 or 1.2 |
+| Spatially variable genes | Moran's I (fixed) |
 
-The manuscript (IEEE conference format) is in [`paper_ieee/`](paper_ieee/) with the
-S³ definitions and all statistical results.
+The curated set is in [`configs/multiverse_spec.yaml`](configs/multiverse_spec.yaml) and the factorial in
+[`configs/multiverse_full.yaml`](configs/multiverse_full.yaml). Clustering uses expression only, and no spatially
+aware clustering method is included.
 
-![Specification montage](results/figures/fig1_spec_montage.png)
+## Limitations
 
-*Five defensible pipelines yield 8–18 domains from the same tissue; panel F is the
-per-spot S³ overlay.*
+- The study describes three sections. The breast-cancer section comes from one patient, and the public metadata do not
+  say whether the two brain sections come from the same animal.
+- Per-spot S³ depends on the reference pipeline. Maps built from different references correlate at 0.71 on average.
+- One-to-one label matching handles split and merged clusters poorly.
+- The permutation tests and bootstrap intervals ignore spatial dependence, and no correction was made for multiple
+  comparisons.
+- The variance shares come from a main-effects model. Interactions remain in the residual (6% in brain and 20% in
+  tumor for the factorial).
+- "Surrounding tumor" is a dataset label and has not been verified as a surgical margin.
+- Each pipeline ran with one random seed.
 
-![Stability summary](results/figures/fig3_stability_summary.png)
+## Repository
 
-The full figure set (main + extended data + an interactive Plotly explorer) is in
-`results/figures/`. Build the manuscript with `make paper`.
+```
+mosaic/             core library
+  pipeline.py         one specification in, labels and gene calls out
+  stability.py        S³, label matching and ARI
+  statistics.py       permutation tests, variance shares, bootstrap, depth correlation
+  consensus.py        co-association consensus; consensus_selection.py picks settings without the reference
+  predict_fragility.py   prediction of low-agreement spots from one pipeline
+  downstream.py       region classifier trained on each pipeline's embedding
+scripts/            sweep, analysis and figure entry points
+  slurm/              batch jobs for the 864-pipeline sweeps
+configs/            the curated and factorial pipeline specifications
+data/               dataset manifest and pathology annotations
+results/            aggregate tables and figures
+  aggregate/          brain H&E, curated
+  visium_fluo/        brain fluorescence, curated
+  breast_cancer/      breast cancer, curated
+  full_hne/           brain H&E, factorial
+  full_breast_cancer/ breast cancer, factorial
+paper_ieee/         manuscript source; numbers.tex holds the reported values
+tests/              unit tests
+```
 
-## Reproducibility
+The aggregate tables and figures are tracked here. Per-pipeline outputs are not, because one factorial sweep takes
+about 127 GB for brain and 38 GB for breast cancer.
 
-Every stochastic step is seeded with `random_state=42`. Each spec starts from raw
-counts (`adata.layers["counts"]`) and normalizes independently — no information leaks
-from global statistics computed before the sweep.
+## Figures
 
-## Reproducing the study
+| Paper figure | File | Produced by |
+|---|---|---|
+| Domain maps under five pipelines | [`fig1_spec_montage.png`](results/figures/fig1_spec_montage.png) | `scripts/redraw_paper_maps.py` |
+| Region classifier across pipelines | [`12_downstream_ml.png`](results/figures/12_downstream_ml.png) | `mosaic/downstream.py` |
+| Variance in domain count | [`08_variance_decomposition.png`](results/figures/08_variance_decomposition.png) | `scripts/variance_categorical.py` |
+| S³ by pathology region | [`16_pathology_stakes.png`](results/breast_cancer/figures/16_pathology_stakes.png) | `scripts/analyze_pathology.py` |
+| Consensus against single pipelines | [`15_consensus_recovery.png`](results/figures/15_consensus_recovery.png) | `mosaic/consensus.py` |
+| Predicted low-agreement spots | [`17_fragility_prediction.png`](results/figures/17_fragility_prediction.png) | `scripts/redraw_paper_maps.py` |
+
+## 1. Check the reported results on a laptop
+
+This needs Python 3.12 and no data download.
 
 ```bash
-make install            # venv + dependencies
-make repro              # download data -> sweep -> figures (primary dataset)
-python scripts/main.py --dataset visium_fluo   # second dataset (generalization)
-python scripts/generate_cross_dataset.py       # Extended Data 8
-make paper              # build the IEEE PDF (needs LaTeX / tectonic)
+git clone https://github.com/ImSpxrsh/visium-pipeline-sensitivity.git
+cd visium-pipeline-sensitivity
+python3.12 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt -c constraints.txt
+python -m pytest -m "not network" -q
 ```
+
+Keep the `-c constraints.txt`. Newer versions of pandas and statsmodels make the variance decomposition return NaN.
+
+The variance shares can be recomputed from the committed tables in about a minute:
+
+```bash
+PYTHONPATH=. python scripts/variance_categorical.py \
+    results/aggregate/specification_curves.json \
+    results/breast_cancer/aggregate/specification_curves.json \
+    results/full_hne/aggregate/specification_curves.json \
+    results/full_breast_cancer/aggregate/specification_curves.json
+```
+
+## 2. Rerun the curated sweep
+
+The data download automatically. The 30-pipeline brain sweep takes about 3.5 hours on a laptop.
+
+```bash
+make data          # download the mouse-brain H&E section
+make sweep         # 30 pipelines
+make analyses      # figures, statistics, classifier and paper values
+```
+
+For the other two sections:
+
+```bash
+PYTHONPATH=. python scripts/main.py --dataset visium_fluo
+PYTHONPATH=. python scripts/main.py --dataset breast_cancer
+PYTHONPATH=. python scripts/analyze_dataset.py --dataset breast_cancer
+PYTHONPATH=. python scripts/analyze_pathology.py
+```
+
+The consensus and prediction analyses use the finished brain sweep:
+
+```bash
+python -m mosaic.consensus
+python -m mosaic.consensus_selection
+python -m mosaic.predict_fragility
+python -m mosaic.reference_robustness
+```
+
+All random steps use seed 42. Repeated runs with the same package versions give identical labels. Across machines with
+different versions, the mean domain count moved by at most 0.04 and the mean ARI by at most 0.003.
+
+## 3. Run the full factorial on a cluster
+
+The 864-pipeline sweeps ran under Slurm on the MIT ORCD Engaging cluster, at a median of about two minutes per
+pipeline. [COMPUTE.md](COMPUTE.md) covers setup, storage and job submission.
+
+## Data
+
+All three sections are public 10x Genomics datasets.
+
+| Key | Section | Annotation |
+|---|---|---|
+| `visium_hne` | Mouse brain, coronal, H&E | 15 anatomical regions, from Squidpy |
+| `visium_fluo` | Mouse brain, coronal, fluorescence | 15 anatomical regions, from Squidpy |
+| `breast_cancer` | Human invasive ductal carcinoma, Block A Section 1 | 4 pathology regions, from the [SEDR study](https://github.com/JinmiaoChenLab/SEDR_analyses) |
+
+[data/datasets_manifest.md](data/datasets_manifest.md) gives sources and accessions.
 
 ## Citation
 
 ```bibtex
-@misc{roy2026mosaic,
-  title  = {The Garden of Forking Tissues: Specification-Curve Analysis Reveals
-            the Fragility of Biological Conclusions in Spatial Transcriptomics},
-  author = {Roy, Sparsh},
-  year   = {2026},
-  note   = {https://github.com/ImSpxrsh/visium-pipeline-sensitivity}
+@misc{roy2026sensitivity,
+  title = {Sensitivity of Expression-Derived Domains to Analysis Choices in Three Visium Sections},
+  author = {Roy, Sparsh and Zhou, Kevin and Pemmasani, Adharv and Shah, Arhaan and Girmachew, Samuel and Langille, William and Verma, Aarush and Ghimiray, Ishant and Khan, Fayzan},
+  year = {2026},
+  eprint = {2612.13346},
+  archivePrefix = {arXiv},
+  primaryClass = {q-bio.GN},
+  doi = {10.48550/arXiv.2612.13346},
+  url = {https://arxiv.org/abs/2612.13346}
 }
 ```
 
-## Contributing
+## Acknowledgments
 
-Branch off `main`, commit with simple present-tense messages (`add data loader`,
-`fix svg key`), and open a PR. CI runs the offline test suite (Python 3.11/3.12)
-and `ruff` on every PR.
+The authors acknowledge the MIT Office of Research Computing and Data for providing high performance computing
+resources that have contributed to the research results reported within the paper.
+
+## License
+
+Code is released under the [MIT License](LICENSE). The datasets and annotations are available from their original
+sources under their own terms.
